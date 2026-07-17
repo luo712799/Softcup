@@ -187,7 +187,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES=1440
 
 # LLM API (优先讯飞星火，备选DeepSeek)
 LLM_PROVIDER=deepseek
-DEEPSEEK_API_KEY=sk-0bc6ff14366947db9855abb9a8360e2f
+DEEPSEEK_API_KEY=你的DeepSeek密钥
 DEEPSEEK_BASE_URL=https://api.deepseek.com/anthropic
 DEEPSEEK_MODEL=deepseek-v4-pro
 
