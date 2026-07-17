@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>资源包预览 — 概念演示</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, 'PingFang SC', sans-serif; background: #f8f9fb; color: #1e1b2e; }
+.header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+.header button { padding: 6px 16px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; font-size: 13px; }
+.header h1 { font-size: 18px; font-weight: 700; }
+/* ═══ Tabs ═══ */
+.tabs { display: flex; gap: 4px; padding: 16px 24px 0; max-width: 900px; margin: 0 auto; overflow-x: auto; }
+.tab { padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 500; border: none; cursor: pointer; white-space: nowrap; transition: all .2s; }
+.tab.active { background: #4f46e5; color: #fff; }
+.tab:not(.active) { background: #f3f4f6; color: #6b7280; }
+.tab:not(.active):hover { background: #e5e7eb; }
+/* ═══ Content ═══ */
+.content { max-width: 900px; margin: 20px auto; background: #fff; border-radius: 16px; padding: 32px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); min-height: 400px; }
+.content h2 { font-size: 20px; margin-bottom: 16px; }
+.content pre { background: #f6f8fa; padding: 16px; border-radius: 10px; overflow-x: auto; font-size: 13px; }
+.quiz-q { background: #f9f7ff; padding: 16px; border-radius: 10px; margin: 10px 0; }
+.mindmap-node { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; margin: 4px; font-size: 13px; font-weight: 500; }
+.mindmap-node.root { background: #eef2ff; color: #4f46e5; font-size: 15px; font-weight: 700; }
+.mindmap-node.l1 { background: #eff6ff; color: #2563eb; }
+.mindmap-node.l2 { background: #fff7ed; color: #ea580c; }
+.video-card { display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: #faf9f7; margin: 8px 0; cursor: pointer; border: 1px solid #f0edf8; }
+.video-card:hover { background: #f0edf8; }
+.video-thumb { width: 120px; height: 68px; border-radius: 6px; background: #e5e7eb; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+/* ═══ Footer ═══ */
+.footer { max-width: 900px; margin: 0 auto 40px; display: flex; flex-wrap: wrap; gap: 8px; }
+.footer span { padding: 4px 14px; border-radius: 20px; font-size: 12px; background: #f5f3ff; color: #7c3aed; border: 1px solid #d3adf7; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <button onclick="history.back()">← 返回资源列表</button>
+  <h1>📚 微积分 — 资源包</h1>
+  <span style="font-size:13px;color:#9ca3af;">5 种资源 · indent-600</span>
+</div>
+
+<div class="tabs" id="tabs">
+  <button class="tab active" data-tab="doc">📄 学习文档</button>
+  <button class="tab" data-tab="quiz">❓ 练习题库</button>
+  <button class="tab" data-tab="mindmap">🧠 思维导图</button>
+  <button class="tab" data-tab="code">💻 代码案例</button>
+  <button class="tab" data-tab="video">🎬 教学视频</button>
+</div>
+
+<div class="content" id="content">
+  <!-- doc (default) -->
+  <div id="tab-doc">
+    <h2>微积分基础知识</h2>
+    <p style="font-size:14px;line-height:1.8;color:#4b5563;">
+      微积分（Calculus）是高等数学的核心分支，主要研究<strong>函数的变化率（微分）</strong>和<strong>累积量（积分）</strong>。<br><br>
+      极限定义: <code>lim<sub>x→a</sub> f(x) = L</code><br>
+      导数定义: <code>f'(x) = lim<sub>h→0</sub> (f(x+h) - f(x)) / h</code><br><br>
+      定积分定义: <code>∫<sub>a</sub><sup>b</sup> f(x) dx = F(b) - F(a)</code>
+    </p>
+  </div>
+  <!-- quiz (hidden) -->
+  <div id="tab-quiz" style="display:none;">
+    <h2>微积分练习题库</h2>
+    <div class="quiz-q"><strong>Q1.</strong> 求 f(x)=x² 的导数<br>A. 2x &nbsp; B. x &nbsp; C. 2 &nbsp; D. x²<br><span style="color:#4f46e5;font-size:12px;">正确答案: A</span></div>
+    <div class="quiz-q"><strong>Q2.</strong> ∫₀¹ x² dx = ?<br>A. 1/3 &nbsp; B. 1/2 &nbsp; C. 1 &nbsp; D. 2<br><span style="color:#4f46e5;font-size:12px;">正确答案: A</span></div>
+    <div class="quiz-q"><strong>Q3.</strong> 链式法则: (f(g(x)))' = ?<br><span style="color:#4f46e5;font-size:12px;">正确答案: f'(g(x)) · g'(x)</span></div>
+  </div>
+  <!-- mindmap (hidden) -->
+  <div id="tab-mindmap" style="display:none;">
+    <h2>微积分思维导图</h2>
+    <div style="padding:20px;">
+      <div class="mindmap-node root">📐 微积分</div>
+      <div style="margin-left:24px;border-left:2px solid #c7d2fe;padding-left:16px;">
+        <div class="mindmap-node l1">微分学</div>
+        <div style="margin-left:24px;">
+          <span class="mindmap-node l2">导数</span>
+          <span class="mindmap-node l2">链式法则</span>
+          <span class="mindmap-node l2">偏导数</span>
+        </div>
+        <div class="mindmap-node l1">积分学</div>
+        <div style="margin-left:24px;">
+          <span class="mindmap-node l2">不定积分</span>
+          <span class="mindmap-node l2">定积分</span>
+          <span class="mindmap-node l2">换元法</span>
+        </div>
+        <div class="mindmap-node l1">应用</div>
+        <div style="margin-left:24px;">
+          <span class="mindmap-node l2">极值问题</span>
+          <span class="mindmap-node l2">面积计算</span>
+          <span class="mindmap-node l2">物理建模</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- code (hidden) -->
+  <div id="tab-code" style="display:none;">
+    <h2>Python 微积分实践</h2>
+    <pre><code>import sympy as sp
+
+x = sp.Symbol('x')
+f = x**2 + 3*x + 2
+
+# 导数
+f_prime = sp.diff(f, x)
+print(f"f'(x) = {f_prime}")  # f'(x) = 2*x + 3
+
+# 定积分
+integral = sp.integrate(f, (x, 0, 1))
+print(f"∫₀¹ f(x)dx = {integral}")  # = 23/6
+
+# 极限
+limit_val = sp.limit(sp.sin(x)/x, x, 0)
+print(f"lim sin(x)/x = {limit_val}")  # = 1</code></pre>
+  </div>
+  <!-- video (hidden) -->
+  <div id="tab-video" style="display:none;">
+    <h2>B站教学视频推荐</h2>
+    <div class="video-card">
+      <div class="video-thumb">▶️</div>
+      <div>
+        <div style="font-weight:600;font-size:14px;">【微积分】3小时从入门到精通</div>
+        <div style="font-size:12px;color:#9ca3af;margin-top:4px;">UP: 宋浩老师 · 播放 28.5万</div>
+      </div>
+    </div>
+    <div class="video-card">
+      <div class="video-thumb">▶️</div>
+      <div>
+        <div style="font-weight:600;font-size:14px;">高等数学-微积分重点难点讲解</div>
+        <div style="font-size:12px;color:#9ca3af;margin-top:4px;">UP: 数学汤家凤 · 播放 15.2万</div>
+      </div>
+    </div>
+    <div class="video-card">
+      <div class="video-thumb">▶️</div>
+      <div>
+        <div style="font-weight:600;font-size:14px;">MIT 18.01 Single Variable Calculus</div>
+        <div style="font-size:12px;color:#9ca3af;margin-top:4px;">UP: MIT公开课 · 播放 42.1万</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <span>导数</span><span>积分</span><span>极限</span><span>链式法则</span><span>定积分</span>
+</div>
+
+<script>
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('[id^="tab-"]').forEach(d => d.style.display = 'none');
+    document.getElementById('tab-' + tab.dataset.tab).style.display = 'block';
+  });
+});
+</script>
+
+</body>
+</html>

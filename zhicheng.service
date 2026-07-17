@@ -1,0 +1,15 @@
+[Unit]
+Description=智程 - 个性化学习多智能体系统
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/zhicheng/backend
+Environment="PATH=/opt/zhicheng/backend/.venv/bin"
+ExecStart=/opt/zhicheng/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

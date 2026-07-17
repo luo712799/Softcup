@@ -1,0 +1,36 @@
+# Python
+backend/.venv/
+backend/__pycache__/
+*.pyc
+*.pyo
+dist/
+build/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Database
+backend/data/
+
+# Environment
+backend/.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp
+_teammate_dashboard/
+_eval_deploy/
+_rollback_heatmap/
+Softwarecup_backup*/
+Softwarecup_deploy*/
+*.zip
+
+# Claude
+.claude/
