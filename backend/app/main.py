@@ -81,11 +81,17 @@ app.include_router(portrait_router)
 from app.api.profile_metrics import router as metrics_router
 app.include_router(metrics_router)
 
+@app.get("/api/health")
+def health():
+    return {"code": 200, "data": {"status": "ok"}, "message": "ok"}
+
 # ── 前端静态文件服务 ──
 FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "frontend", "dist")
 if os.path.isdir(FRONTEND_DIR):
     app.mount("/assets", StaticFiles(directory=os.path.join(FRONTEND_DIR, "assets")), name="assets")
-    app.mount("/fonts", StaticFiles(directory=os.path.join(FRONTEND_DIR, "fonts")), name="fonts")
+    fonts_dir = os.path.join(FRONTEND_DIR, "fonts")
+    if os.path.isdir(fonts_dir):
+        app.mount("/fonts", StaticFiles(directory=fonts_dir), name="fonts")
 
     @app.get("/{full_path:path}", include_in_schema=False)
     async def serve_frontend(full_path: str):
@@ -106,8 +112,3 @@ if os.path.isdir(FRONTEND_DIR):
     async def avatar(): return FileResponse(os.path.join(FRONTEND_DIR, "ai-avatar.png"))
     @app.get("/zhicheng-text.png", include_in_schema=False)
     async def zhicheng(): return FileResponse(os.path.join(FRONTEND_DIR, "zhicheng-text.png"))
-
-
-@app.get("/api/health")
-def health():
-    return {"code": 200, "data": {"status": "ok"}, "message": "ok"}
