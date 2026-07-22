@@ -81,9 +81,6 @@ app.include_router(portrait_router)
 from app.api.profile_metrics import router as metrics_router
 app.include_router(metrics_router)
 
-from app.api.wx_api import router as wx_router
-app.include_router(wx_router)
-
 @app.get("/api/health")
 def health():
     return {"code": 200, "data": {"status": "ok"}, "message": "ok"}
