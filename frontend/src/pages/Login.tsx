@@ -24,7 +24,7 @@ export default function Login() {
       const { token, username, role } = res.data.data;
       authStore.login(token, username, role);
       message.success('登录成功');
-      navigate('/app');
+      navigate(role === 'teacher' ? '/app/teacher' : '/app');
     } catch (err: any) {
       message.error(err.response?.data?.message || '用户名或密码错误');
     } finally {

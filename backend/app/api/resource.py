@@ -153,31 +153,41 @@ async def generate_resources(
             elif rt == "video":
                 from app.agents.multimodal_agent import MultimodalAgent
                 from app.services.video_service import generate_video, parse_scenes_from_script
+                from app.utils.seedance_client import generate_seedance_video, generate_demo_response
                 agent = MultimodalAgent()
                 for i in range(count):
                     student_level = profile.learning_pace or "intermediate"
+                    prompt_text = f"请生成关于{'和'.join(knowledge_points[:3])}的教学动画视频，{student_level}难度"
                     # Step 1: Generate video script via LLM (streaming)
                     yield sse_event("agent_status", {"agent": "video_agent", "status": "thinking"})
                     script_content = ""
                     for chunk in agent.generate_video_script_stream(knowledge_points, student_level):
                         script_content += chunk
                         yield sse_event("content_chunk", {"agent": "video_agent", "chunk": chunk})
-                    # Step 2: Save resource with script immediately
-                    resource = save_resource(db, user.id, "video",
-                        f"{'、'.join(knowledge_points[:2])} 数字人讲解视频(第{i+1}份)",
-                        script_content, knowledge_points, difficulty, "multimodal_agent")
-                    yield sse_event("resource_ready", {"type": "video", "id": resource.id, "title": resource.title,
-                                                        "status": "script_ready", "index": i+1, "total": count})
-                    # Step 3: Generate HTML video file (fast local operation)
-                    try:
-                        scenes = parse_scenes_from_script(script_content)
-                        video_url = generate_video(scenes,
-                            f"{'、'.join(knowledge_points[:2])} - AI数字人讲解", knowledge_points)
-                        resource.file_url = video_url
+                    # Step 2: Try Seedance AI video generation first
+                    seedance_result = await generate_seedance_video(prompt_text)
+                    if seedance_result.get("success") and seedance_result.get("video_url"):
+                        resource = save_resource(db, user.id, "video",
+                            f"{'、'.join(knowledge_points[:2])} Seedance动画(第{i+1}份)",
+                            script_content, knowledge_points, difficulty, "seedance_agent")
+                        resource.file_url = seedance_result["video_url"]
                         db.commit()
-                        yield sse_event("video_ready", {"id": resource.id, "url": video_url, "scenes": len(scenes)})
-                    except Exception as e:
-                        yield sse_event("warning", {"message": f"视频HTML生成失败: {str(e)}"})
+                        yield sse_event("video_ready", {
+                            "id": resource.id, "url": seedance_result["video_url"],
+                            "mode": "seedance", "scenes": 1, "title": resource.title,
+                        })
+                    else:
+                        # Step 3: Fallback — HTML video + demo animation
+                        demo = generate_demo_response(prompt_text, knowledge_points)
+                        resource = save_resource(db, user.id, "video",
+                            f"{'、'.join(knowledge_points[:2])} Seedance演示动画(第{i+1}份)",
+                            demo.get("html", script_content), knowledge_points, difficulty, "seedance_demo")
+                        resource.content = demo.get("html", script_content)
+                        db.commit()
+                        yield sse_event("video_ready", {
+                            "id": resource.id, "mode": "demo", "scenes": 1, "title": resource.title,
+                            "url": f"/api/resources/video/{resource.id}",
+                        })
 
             yield sse_event("agent_status", {"agent": f"{rt}_agent", "status": "completed"})
 
@@ -464,6 +474,13 @@ async def natural_generate(
 
         async def gen_video():
             from app.agents.multimodal_agent import MultimodalAgent
+            from app.utils.seedance_client import generate_seedance_video, generate_demo_response
+            prompt_text = f"教学动画视频：{subject}，适合学生观看学习"
+            seedance_result = await generate_seedance_video(prompt_text)
+            if seedance_result.get("success") and seedance_result.get("video_url"):
+                video_item = {"title": f"{subject} - Seedance AI教学动画", "url": seedance_result["video_url"], "source": "seedance", "task_id": seedance_result.get("task_id")}
+                return ("video", f"{subject} - Seedance AI教学动画", [video_item])
+            # 降级：B站搜索
             try:
                 videos = await asyncio.wait_for(
                     MultimodalAgent().search_videos_async(subject, 3),
@@ -650,6 +667,12 @@ async def generate_by_plan(
         if "video" in types:
             async def do_video():
                 from app.agents.multimodal_agent import MultimodalAgent
+                from app.utils.seedance_client import generate_seedance_video
+                prompt_text = f"教学动画视频：{subject}，适合学生观看学习"
+                seedance_result = await generate_seedance_video(prompt_text)
+                if seedance_result.get("success") and seedance_result.get("video_url"):
+                    video_item = {"title": f"{subject} - Seedance AI动画", "url": seedance_result["video_url"], "source": "seedance"}
+                    return ("video", f"{subject} - Seedance AI动画", [video_item])
                 try:
                     videos = await asyncio.wait_for(MultimodalAgent().search_videos_async(subject, 5), timeout=8.0)
                 except (asyncio.TimeoutError, Exception):
@@ -832,3 +855,72 @@ def batch_delete(
             count += 1
     db.commit()
     return {"code": 200, "data": {"deleted": count}, "message": f"已删除 {count} 份资源"}
+
+
+
+
+@router.post("/seedance")
+async def generate_seedance_video_endpoint(
+    request: Request,
+    token: str = Depends(security),
+    db: Session = Depends(get_db),
+):
+    """
+    Seedance AI 教学视频生成：
+    输入知识点描述 → Seedance 模型生成教学动画视频
+    """
+    from fastapi.responses import StreamingResponse
+    from app.utils.seedance_client import generate_seedance_video, generate_demo_response
+
+    user = get_current_user(db, token.credentials)
+    body = await request.json()
+    knowledge_points = body.get("knowledge_points", [])
+    prompt = body.get("prompt", "")
+    duration = body.get("duration", 5)
+    style = body.get("style", "educational")
+
+    knowledge_points = body.get("knowledge_points", [])
+    prompt = body.get("prompt", "")
+    duration = body.get("duration", 5)
+    style = body.get("style", "educational")
+
+    if not prompt and knowledge_points:
+        prompt = f"请生成一个关于{'和'.join(knowledge_points[:3])}的教学动画，适合学生观看学习"
+    if not prompt:
+        return {"code": 400, "data": None, "message": "请提供视频描述(prompt)或知识点(knowledge_points)"}
+
+    async def generate():
+        yield sse_event("agent_status", {"agent": "seedance", "status": "generating"})
+
+        # 尝试调用 Seedance API
+        result = await generate_seedance_video(prompt, duration, style)
+
+        if result.get("success") and result.get("video_url"):
+            # 真实视频生成成功
+            resource = save_resource(db, user.id, "video",
+                f"Seedance教学动画: {prompt[:30]}",
+                prompt, knowledge_points, "intermediate", "seedance_agent")
+            resource.file_url = result["video_url"]
+            db.commit()
+            yield sse_event("video_ready", {
+                "id": resource.id, "url": result["video_url"],
+                "task_id": result.get("task_id"), "mode": "seedance",
+            })
+        else:
+            # 降级：生成演示HTML动画
+            demo = generate_demo_response(prompt, knowledge_points)
+            resource = save_resource(db, user.id, "video",
+                f"Seedance演示动画: {prompt[:30]}",
+                prompt, knowledge_points, "intermediate", "seedance_demo")
+            if demo.get("html"):
+                resource.content = demo["html"]
+                resource.file_url = f"/api/resources/video/{resource.id}"
+                db.commit()
+            yield sse_event("video_ready", {
+                "id": resource.id, "mode": "demo",
+                "message": result.get("message", "Seedance API未配置，展示演示动画"),
+            })
+
+        yield sse_done()
+
+    return StreamingResponse(generate(), media_type="text/event-stream")

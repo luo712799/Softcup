@@ -1,11 +1,9 @@
-import os
 from contextlib import asynccontextmanager
 import logging
 
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, FileResponse, HTMLResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from app.database import engine, Base
 from app.api.auth import router as auth_router
 
@@ -78,37 +76,9 @@ app.include_router(ai_router)
 from app.api.portrait import router as portrait_router
 app.include_router(portrait_router)
 
-from app.api.profile_metrics import router as metrics_router
-app.include_router(metrics_router)
+from app.api.teacher import router as teacher_router
+app.include_router(teacher_router)
 
 @app.get("/api/health")
 def health():
     return {"code": 200, "data": {"status": "ok"}, "message": "ok"}
-
-# ── 前端静态文件服务 ──
-FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "frontend", "dist")
-if os.path.isdir(FRONTEND_DIR):
-    app.mount("/assets", StaticFiles(directory=os.path.join(FRONTEND_DIR, "assets")), name="assets")
-    fonts_dir = os.path.join(FRONTEND_DIR, "fonts")
-    if os.path.isdir(fonts_dir):
-        app.mount("/fonts", StaticFiles(directory=fonts_dir), name="fonts")
-
-    @app.get("/{full_path:path}", include_in_schema=False)
-    async def serve_frontend(full_path: str):
-        """SPA fallback — 所有非 /api 请求返回 index.html"""
-        if full_path.startswith("api/"):
-            raise HTTPException(status_code=404, detail="Not found")
-        index_path = os.path.join(FRONTEND_DIR, "index.html")
-        if os.path.isfile(index_path):
-            return HTMLResponse(open(index_path, encoding="utf-8").read())
-        return HTMLResponse("<h1>前端未构建，请运行 npm run build</h1>", status_code=404)
-
-    # 也挂载根目录静态文件
-    @app.get("/logo.png", include_in_schema=False)
-    async def logo(): return FileResponse(os.path.join(FRONTEND_DIR, "logo.png"))
-    @app.get("/logo.jpg", include_in_schema=False)
-    async def logo_jpg(): return FileResponse(os.path.join(FRONTEND_DIR, "logo.jpg"))
-    @app.get("/ai-avatar.png", include_in_schema=False)
-    async def avatar(): return FileResponse(os.path.join(FRONTEND_DIR, "ai-avatar.png"))
-    @app.get("/zhicheng-text.png", include_in_schema=False)
-    async def zhicheng(): return FileResponse(os.path.join(FRONTEND_DIR, "zhicheng-text.png"))

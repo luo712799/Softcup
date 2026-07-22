@@ -44,16 +44,15 @@ async function request(method: string, url: string, data?: any, config?: any) {
   const body = await resp.json().catch(() => null);
 
   if (resp.status === 401) {
-    // 登录页的 401 不跳转，让登录表单正常显示错误信息
-    const isAuthEndpoint = url.startsWith('/auth/login') || url.startsWith('/auth/register');
-    if (!isAuthEndpoint) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('username');
-      localStorage.removeItem('role');
+    localStorage.removeItem('token');
+    localStorage.removeItem('username');
+    localStorage.removeItem('role');
+    // 不在登录页时才跳转，否则会让登录表单被清空
+    if (window.location.pathname !== '/login') {
       window.location.replace('/login');
     }
     const err: any = new Error('未登录');
-    err.response = { status: 401, data: body || { message: '未登录' } };
+    err.response = { status: 401, data: body || { message: '用户名或密码错误' } };
     throw err;
   }
 

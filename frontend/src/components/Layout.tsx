@@ -12,7 +12,7 @@ import {
   UserOutlined,
   LogoutOutlined,
   BulbOutlined,
-  ThunderboltOutlined,
+  ThunderboltOutlined, TeamOutlined,
 } from '@ant-design/icons';
 import { useAuthStore } from '../store/authStore';
 
@@ -65,8 +65,14 @@ if (typeof document !== 'undefined' && !document.getElementById('app-css-vars'))
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { username, logout } = useAuthStore();
+  const { username, role, logout } = useAuthStore();
   const [mounted, setMounted] = useState(false);
+
+  // 按角色构建菜单
+  const fullMenu = [...menuItems];
+  if (role === 'teacher') {
+    fullMenu.push({ key: `${APP}/teacher`, icon: <TeamOutlined />, label: '教师看板' });
+  }
 
   useEffect(() => {
     setMounted(true);
@@ -160,7 +166,7 @@ export default function Layout() {
           mode="inline"
           selectedKeys={[selectedKey]}
           onClick={({ key }) => navigate(key)}
-          items={menuItems}
+          items={fullMenu}
           style={{ background: 'transparent', marginTop: 8, borderRight: 0, padding: '0 8px' }}
         />
       </Sider>
@@ -266,7 +272,7 @@ export default function Layout() {
                   <Text strong style={{ fontSize: 13, display: 'block', lineHeight: 1.2 }}>
                     {username || '用户'}
                   </Text>
-                  <Text style={{ fontSize: 10, color: '#59557a' }}>学生</Text>
+                  <Text style={{ fontSize: 10, color: '#59557a' }}>{role === 'teacher' ? '老师' : '学生'}</Text>
                 </div>
               </div>
             </Dropdown>

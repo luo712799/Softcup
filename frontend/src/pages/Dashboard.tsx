@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Progress, Spin } from 'antd';
+import { Progress, Spin, Input, Button, message, Tag } from 'antd';
 import {
   UserOutlined, IdcardOutlined, ReadOutlined, EyeOutlined, BulbOutlined, BookOutlined,
   FieldTimeOutlined, FlagOutlined, BugOutlined, SolutionOutlined,
@@ -8,7 +8,7 @@ import {
   ScheduleOutlined, FileTextOutlined, CodeOutlined, ApartmentOutlined,
   TrophyOutlined, ClockCircleOutlined, CheckCircleFilled,
   PlayCircleFilled, ExperimentOutlined,
-  StarFilled, RiseOutlined, FolderOpenOutlined,
+  StarFilled, RiseOutlined, FolderOpenOutlined, TeamOutlined, LinkOutlined,
 } from '@ant-design/icons';
 import MiniRadar from '../components/MiniRadar';
 import ProgressRing from '../components/ProgressRing';
@@ -79,9 +79,33 @@ export default function Dashboard() {
   const [tutorConvs, setTutorConvs] = useState<any[]>([]);
   const [profileInfo, setProfileInfo] = useState<any>(null);
   const [studyStats, setStudyStats] = useState<any>(null);
+  const [bindTeacherInput, setBindTeacherInput] = useState('');
+  const [bindTeacherLoading, setBindTeacherLoading] = useState(false);
+  const [bindTeacherDone, setBindTeacherDone] = useState(false);
+  const [myTeacher, setMyTeacher] = useState<string | null>(null);
 
   const token = localStorage.getItem('token') || '';
   const h = { Authorization: `Bearer ${token}` };
+  const userRole = localStorage.getItem('role') || 'student';
+
+  const handleBindTeacher = async () => {
+    if (!bindTeacherInput.trim()) return;
+    setBindTeacherLoading(true);
+    try {
+      const r = await fetch(`/api/teacher/bind?teacher_username=${bindTeacherInput.trim()}`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}` },
+      });
+      const d = await r.json();
+      if (d.code === 200) {
+        message.success(`已绑定教师 ${d.data.teacher_username}`);
+        setMyTeacher(d.data.teacher_username);
+        setBindTeacherDone(true);
+      } else {
+        message.error(d.message || '绑定失败');
+      }
+    } catch { message.error('网络错误'); }
+    finally { setBindTeacherLoading(false); }
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 200);
@@ -191,6 +215,36 @@ export default function Dashboard() {
         />
       </div>
       <div style={{ maxWidth: 1260, margin: '0 auto', position: 'relative', zIndex: 1 }}>
+
+        {/* ===== Teacher Binding (student only) ===== */}
+        {userRole !== 'teacher' && !bindTeacherDone && (
+          <div style={{
+            marginBottom: 14, padding: '12px 18px', borderRadius: 12,
+            background: 'linear-gradient(135deg,#f9f7ff,#fdfcfa)',
+            border: '1px solid #e8e4f8', display: 'flex', alignItems: 'center', gap: 12,
+          }}>
+            <TeamOutlined style={{ color: '#6c5ce7', fontSize: 18, flexShrink: 0 }} />
+            <span style={{ fontSize: 13, color: '#59557a', flexShrink: 0 }}>绑定教师：</span>
+            <Input size="small" placeholder="输入教师用户名"
+              value={bindTeacherInput} onChange={e => setBindTeacherInput(e.target.value)}
+              style={{ width: 160, borderRadius: 8 }} />
+            <Button size="small" type="primary" icon={<LinkOutlined />}
+              loading={bindTeacherLoading} onClick={handleBindTeacher}
+              style={{ borderRadius: 8 }}>绑定</Button>
+            <span style={{ fontSize: 11, color: '#8a86a3' }}>绑定后教师可查看你的学习数据</span>
+          </div>
+        )}
+        {myTeacher && (
+          <div style={{
+            marginBottom: 14, padding: '8px 14px', borderRadius: 10,
+            background: '#f6ffed', border: '1px solid #b7eb8f',
+            display: 'flex', alignItems: 'center', gap: 8,
+          }}>
+            <CheckCircleFilled style={{ color: '#52c41a' }} />
+            <span style={{ fontSize: 13, color: '#1e1b2e' }}>已绑定教师：</span>
+            <Tag color="green">{myTeacher}</Tag>
+          </div>
+        )}
 
         {/* ===== TOP BANNER ===== */}
         <div style={{

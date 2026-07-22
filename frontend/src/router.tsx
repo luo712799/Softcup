@@ -15,6 +15,7 @@ const LearningPath = lazy(() => import('./pages/LearningPath'));
 const Tutoring = lazy(() => import('./pages/Tutoring'));
 const Evaluation = lazy(() => import('./pages/Evaluation'));
 const LearningPlan = lazy(() => import('./pages/LearningPlan'));
+const TeacherDashboard = lazy(() => import('./pages/TeacherDashboard'));
 
 const spin = { display: 'flex', justifyContent: 'center', alignItems: 'center', height: 300 };
 const L = (C: React.LazyExoticComponent<() => JSX.Element>) => (
@@ -72,6 +73,7 @@ const router = createBrowserRouter([
       { path: 'tutoring', element: L(Tutoring) },
       { path: 'evaluation', element: L(Evaluation) },
       { path: 'plan', element: L(LearningPlan) },
+      { path: 'teacher', element: L(TeacherDashboard) },
     ],
   },
 

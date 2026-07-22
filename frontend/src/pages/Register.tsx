@@ -25,7 +25,7 @@ export default function Register() {
   const [form] = Form.useForm();
   const strength = getPasswordStrength(password);
 
-  const onFinish = async (values: { username: string; email: string; password: string }) => {
+  const onFinish = async (values: { username: string; email: string; password: string; invite_code?: string }) => {
     setLoading(true);
     try {
       await authAPI.register(values);
@@ -81,6 +81,11 @@ export default function Register() {
             { type: 'email', message: '请输入合法邮箱' },
           ]}>
             <Input prefix={<MailOutlined />} type="email" placeholder="邮箱" className="dark-input" />
+          </Form.Item>
+
+          <Form.Item name="invite_code">
+            <Input prefix={<span style={{ fontSize: 13, opacity: 0.5 }}>🔑</span>}
+              placeholder="邀请码（选填，教师注册用）" className="dark-input" />
           </Form.Item>
 
           <Form.Item name="password" rules={[
