@@ -4,6 +4,7 @@ interface RegisterParams {
   username: string;
   email: string;
   password: string;
+  invite_code?: string;
 }
 
 interface LoginParams {

@@ -98,14 +98,69 @@ def compute_portrait(user_id: int, db: Session) -> dict:
     if last_quiz and last_quiz.created_at:
         days_since_review = max(0, (datetime.now() - last_quiz.created_at).days)
 
-    # ── Raw scores ──
+    # ── 读取画像数据融入维度计算 ──
+    from app.services.profile_service import get_or_create_profile
+    profile = get_or_create_profile(db, user_id)
+
+    # 知识基础：从画像的 knowledge_base 字段获取
+    kb_base = 25
+    try:
+        kb = profile.knowledge_base
+        if isinstance(kb, str): kb = json.loads(kb)
+        if isinstance(kb, dict):
+            mastered = len(kb.get("已掌握", []))
+            weak = len(kb.get("薄弱", []))
+            kb_base = min(90, 25 + mastered * 12 + weak * 5)
+    except: pass
+
+    # 认知风格：从画像的 cognitive_style 字段获取
+    cog_base = 30
+    if profile.cognitive_style:
+        cog_base = 60
+
+    # 易错偏好：从画像的 weak_point_pref 字段获取
+    err_base = 25
+    try:
+        wp = profile.weak_point_pref
+        if isinstance(wp, str): wp = json.loads(wp)
+        if isinstance(wp, dict):
+            chapters = len(wp.get("章节", []))
+            types = len(wp.get("题型", []))
+            err_base = min(90, 25 + chapters * 8 + types * 10)
+    except: pass
+
+    # 目标对齐：从画像的 learning_goal 和 major_background 获取
+    goal_base = 25
+    try:
+        lg = profile.learning_goal
+        if isinstance(lg, str): lg = json.loads(lg)
+        if isinstance(lg, dict):
+            short = len(lg.get("短期", []))
+            mid = len(lg.get("中期", []))
+            long_term = 1 if lg.get("长期") else 0
+            goal_base = min(90, 25 + short * 10 + mid * 10 + long_term * 15)
+    except: pass
+    try:
+        mb = profile.major_background
+        if isinstance(mb, str): mb = json.loads(mb)
+        if isinstance(mb, dict):
+            courses = len(mb.get("已修课程", []))
+            goal_base = min(95, goal_base + courses * 5)
+    except: pass
+
+    # 学习节奏：影响 engagement
+    pace_bonus = 0
+    if profile.learning_pace:
+        pace_bonus = 10
+
+    # ── Raw scores ── 画像数据 + 统计数据混合计算
     raw = {
-        "knowledge": min(95, max(15, int((avg_score or 30) * 0.7 + len(quiz_scores) * 4))),
-        "cognitive": min(95, max(20, int(conv_count * 5 + behavior_count * 2))),
-        "error": min(95, max(15, int((100 - (avg_score or 50) * 0.4) + len(challenge_scores) * 5))),
-        "engagement": min(95, max(15, int(total_time / 3600 * 12 + recent * 5))),
+        "knowledge": min(95, max(15, int(kb_base + (avg_score or 30) * 0.3 + len(quiz_scores) * 2))),
+        "cognitive": min(95, max(20, int(cog_base + conv_count * 3 + behavior_count * 1))),
+        "error": min(95, max(15, int(err_base + (100 - (avg_score or 50) * 0.3) * 0.5 + len(challenge_scores) * 3))),
+        "engagement": min(95, max(15, int(total_time / 3600 * 8 + recent * 3 + pace_bonus))),
         "focus": _focus_store.get(str(user_id), {}).get("score", 50),
-        "goal": min(95, max(20, int(resource_count * 5 + len(challenge_scores) * 6))),
+        "goal": min(95, max(20, int(goal_base + resource_count * 3 + len(challenge_scores) * 4))),
     }
 
     # Time decay for knowledge

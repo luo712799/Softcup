@@ -6,14 +6,14 @@ import ReactMarkdown from 'react-markdown';
 const { Text, Title } = Typography;
 
 const SUGGESTIONS = [
-  { text: '我是计算机专业大二学生', icon: '🎓', color: '#6c5ce7' },
-  { text: '学过Python和C++，想学机器学习', icon: '🐍', color: '#1890ff' },
-  { text: '我对深度学习和神经网络感兴趣', icon: '🧠', color: '#722ed1' },
-  { text: '数学基础薄弱，需要系统补习', icon: '📐', color: '#f59e0b' },
-  { text: '希望三个月内掌握ML基础', icon: '🎯', color: '#52c41a' },
-  { text: '擅长理解概念但动手写代码困难', icon: '💻', color: '#eb2f96' },
-  { text: '有Java项目经验，准备转行AI', icon: '🔄', color: '#13c2c2' },
-  { text: '喜欢看视频学习，不喜欢看书', icon: '📺', color: '#fa8c16' },
+  { text: '我是计算机专业大二学生', color: '#6c5ce7' },
+  { text: '学过Python和C++，想学机器学习', color: '#1890ff' },
+  { text: '我对深度学习和神经网络感兴趣', color: '#722ed1' },
+  { text: '数学基础薄弱，需要系统补习', color: '#f59e0b' },
+  { text: '希望三个月内掌握ML基础', color: '#52c41a' },
+  { text: '擅长理解概念但动手写代码困难', color: '#eb2f96' },
+  { text: '有Java项目经验，准备转行AI', color: '#13c2c2' },
+  { text: '喜欢看视频学习，不喜欢看书', color: '#fa8c16' },
 ];
 
 interface ProfilePanelProps {
@@ -101,8 +101,9 @@ export default function ProfilePanel({
               });
             } else if (evt.type === 'profile_update') {
               setAgentStatus('');
-              setTimeout(() => loadPortrait(true), 500);
-              setTimeout(() => loadProfileCompleteness(), 500);
+              // 立即刷新雷达图（跳过缓存）
+              loadPortrait(true);
+              loadProfileCompleteness();
             }
           } catch { }
         }
@@ -182,7 +183,7 @@ export default function ProfilePanel({
                     e.currentTarget.style.background = `${t.color}06`;
                     e.currentTarget.style.transform = '';
                   }}>
-                  {t.icon} {t.text}
+                  {t.text}
                 </Tag>
               ))}
             </div>
@@ -212,6 +213,9 @@ export default function ProfilePanel({
                 boxShadow: msg.role === 'user'
                   ? '0 4px 14px rgba(79,70,229,0.22)' : '0 1px 3px rgba(0,0,0,0.05)',
                 border: msg.role === 'assistant' ? '1px solid #E9EDF4' : 'none',
+                wordBreak: 'break-word',
+                overflowWrap: 'break-word',
+                overflow: 'hidden',
               }}>
                 {msg.role === 'assistant' ? (
                   msg.content ? (

@@ -5,6 +5,7 @@ class RegisterRequest(BaseModel):
     username: str
     email: str
     password: str
+    invite_code: str = ""  # 可选，匹配 TEACER_SECRET 则注册为教师
 
     @field_validator("username")
     @classmethod
