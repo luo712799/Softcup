@@ -74,6 +74,18 @@ export default function ProfilePanel({
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ message: userMsg }),
       });
+      // 检查HTTP状态码
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        if (resp.status === 401) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('username');
+          localStorage.removeItem('role');
+          window.location.href = '/login';
+          return;
+        }
+        throw new Error(errData.message || errData.detail || `请求失败(${resp.status})`);
+      }
       const reader = resp.body?.getReader();
       if (!reader) throw new Error('No reader');
       const decoder = new TextDecoder();
@@ -103,11 +115,16 @@ export default function ProfilePanel({
               setAgentStatus('');
               setTimeout(() => loadPortrait(true), 500);
               setTimeout(() => loadProfileCompleteness(), 500);
+            } else if (evt.type === 'error') {
+              setAgentStatus('');
+              message.error(evt.message || '对话服务异常，请重试');
+              setMessages(prev => prev.filter(m => m.content !== ''));
             }
           } catch { }
         }
       }
-    } catch {
+    } catch (err: any) {
+      message.error(err.message || '对话服务异常，请重试');
       setMessages(prev => prev.filter(m => m.content !== ''));
     } finally { setSending(false); }
   };
